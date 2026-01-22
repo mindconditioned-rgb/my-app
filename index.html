@@ -1,0 +1,245 @@
+import React, { useState, useEffect } from 'react';
+import { Heart, Share2, Copy, Menu, Sparkles, Feather, RefreshCw, ChevronDown, Download, Image as ImageIcon } from 'lucide-react';
+
+// --- बैकग्राउंड इमेज के लिए कुछ प्रीमियम URLs ---
+const bgImages = [
+  "https://images.unsplash.com/photo-1518133910546-b6c2fb7d79e3?auto=format&fit=crop&q=80&w=800",
+  "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800",
+  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&q=80&w=800",
+  "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&q=80&w=800",
+  "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&q=80&w=800",
+  "https://images.unsplash.com/photo-1493246507139-91e8bef99c02?auto=format&fit=crop&q=80&w=800",
+  "https://images.unsplash.com/photo-1531685250054-7620ffa5caea?auto=format&fit=crop&q=80&w=800",
+  "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&q=80&w=800",
+];
+
+// --- बेस शायरी डेटा (Templates) ---
+const baseShayaris = [
+  { category: 'Love', text: "तेरी धड़कन ही ज़िंदगी का किस्सा है मेरा,\nतू ज़िंदगी का एक अहम् हिस्सा है मेरा,\nमेरी मोहब्बत तुझसे, सिर्फ लफ्जों की नहीं है,\nतेरी रूह से रूह का रिश्ता है मेरा।", author: "अज्ञात" },
+  { category: 'Love', text: "हमें सीने से लगाकर हमारी सारी कसक दूर कर दो,\nहम सिर्फ तुम्हारे हो जायें हमें इतना मजबूर कर दो।", author: "अज्ञात" },
+  { category: 'Friendship', text: "दोस्ती कोई खोज नहीं होती,\nदोस्ती किसी से हर रोज़ नहीं होती,\nअपनी ज़िंदगी में हमारी मौजूदगी को बेवजह न समझना,\nक्योंकि पलकें आँखों पर कभी बोझ नहीं होतीं।", author: "अज्ञात" },
+  { category: 'Sad', text: "वो रो रो कर कहते रहे मुझे नफरत है तुमसे,\nमगर एक सवाल आज भी परेशान किये हुए है,\nकि अगर नफरत ही थी तो वो इतना रोये क्यों।", author: "अज्ञात" },
+  { category: 'Motivation', text: "मंजिलें उन्हीं को मिलती हैं,\nजिनके सपनों में जान होती है,\nपंखों से कुछ नहीं होता,\nहौसलों से उड़ान होती है।", author: "मिर्ज़ा ग़ालिब" },
+  { category: 'Motivation', text: "ना पूछो कि मेरी मंजिल कहाँ है,\nअभी तो सफर का इरादा किया है।", author: "अज्ञात" },
+];
+
+const categories = ['All', 'Love', 'Sad', 'Friendship', 'Motivation', 'Funny'];
+const ITEMS_PER_PAGE = 8;
+const TARGET_COUNT_PER_CATEGORY = 1000;
+
+const App = () => {
+  const [allShayaris, setAllShayaris] = useState([]);
+  const [displayShayaris, setDisplayShayaris] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [toastMessage, setToastMessage] = useState('');
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+
+  // --- डेटा और डिज़ाइन जनरेटर ---
+  useEffect(() => {
+    const generateData = () => {
+      setLoading(true);
+      let generatedList = [];
+      let idCounter = 1;
+
+      categories.forEach(cat => {
+        if (cat === 'All') return;
+        const categoryBaseItems = baseShayaris.filter(item => item.category === cat);
+        if (categoryBaseItems.length === 0) return;
+
+        for (let i = 0; i < TARGET_COUNT_PER_CATEGORY; i++) {
+          const randomBase = categoryBaseItems[i % categoryBaseItems.length];
+          const randomImg = bgImages[Math.floor(Math.random() * bgImages.length)];
+          const fontStyles = ['font-serif', 'font-sans', 'italic', 'font-black'];
+          const randomFont = fontStyles[Math.floor(Math.random() * fontStyles.length)];
+          
+          generatedList.push({
+            id: idCounter++,
+            category: cat,
+            text: randomBase.text,
+            author: randomBase.author,
+            liked: false,
+            bgImg: randomImg,
+            font: randomFont,
+            overlayColor: `hsla(${Math.random() * 360}, 70%, 20%, 0.6)`
+          });
+        }
+      });
+
+      setAllShayaris(generatedList.sort(() => Math.random() - 0.5));
+      setLoading(false);
+    };
+    setTimeout(generateData, 100);
+  }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    const filtered = selectedCategory === 'All' 
+      ? allShayaris 
+      : allShayaris.filter(s => s.category === selectedCategory);
+    setDisplayShayaris(filtered.slice(0, page * ITEMS_PER_PAGE));
+  }, [selectedCategory, page, allShayaris, loading]);
+
+  const handleCategoryChange = (cat) => {
+    setSelectedCategory(cat);
+    setPage(1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCopy = (text) => {
+    navigator.clipboard.writeText(text).then(() => showToast("✨ कॉपी हो गया!"));
+  };
+
+  const handleLike = (id) => {
+    setDisplayShayaris(prev => prev.map(s => s.id === id ? { ...s, liked: !s.liked } : s));
+  };
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(''), 3000);
+  };
+
+  return (
+    <div className="min-h-screen bg-neutral-950 text-white font-sans selection:bg-indigo-500 pb-20">
+      
+      {/* डिज़ाइनर हेडर */}
+      <header className="sticky top-0 z-50 bg-black/60 backdrop-blur-xl border-b border-white/10">
+        <div className="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
+          <div className="flex items-center gap-3">
+            <div className="bg-gradient-to-tr from-amber-400 via-pink-500 to-indigo-600 p-2.5 rounded-2xl shadow-lg rotate-3">
+              <Sparkles className="text-white" size={24} />
+            </div>
+            <div>
+              <h1 className="text-2xl font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-white to-white/60">
+                SHAYARI PRO
+              </h1>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-amber-500 font-bold">डिज़ाइनर एडिशन</p>
+            </div>
+          </div>
+          <button onClick={() => showToast("Premium Feature")} className="p-2 hover:bg-white/10 rounded-full transition-colors">
+            <Menu size={24} />
+          </button>
+        </div>
+      </header>
+
+      {/* मुख्य बॉडी */}
+      <main className="max-w-4xl mx-auto px-4 pt-8">
+        
+        {/* कैटेगरी नेविगेशन */}
+        <div className="flex overflow-x-auto pb-6 gap-3 scrollbar-hide">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => handleCategoryChange(cat)}
+              className={`px-6 py-2.5 rounded-2xl whitespace-nowrap text-sm font-bold transition-all duration-300 ${
+                selectedCategory === cat
+                  ? 'bg-white text-black scale-105 shadow-[0_0_20px_rgba(255,255,255,0.3)]'
+                  : 'bg-white/5 text-white/60 border border-white/10 hover:bg-white/10'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-40">
+            <div className="relative w-16 h-16">
+              <div className="absolute inset-0 border-4 border-indigo-500/20 rounded-full"></div>
+              <div className="absolute inset-0 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+            </div>
+            <p className="mt-6 text-indigo-400 animate-pulse font-medium">डिज़ाइनर लाइब्रेरी तैयार हो रही है...</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {displayShayaris.map((shayari, index) => (
+              <div 
+                key={`${shayari.id}-${index}`}
+                className="group relative h-[450px] rounded-[2.5rem] overflow-hidden shadow-2xl transition-all duration-500 hover:-translate-y-2 hover:shadow-indigo-500/20 border border-white/10"
+              >
+                {/* बैकग्राउंड इमेज */}
+                <img 
+                  src={shayari.bgImg} 
+                  alt="Background" 
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                />
+                
+                {/* डार्क ओवरले */}
+                <div 
+                  className="absolute inset-0" 
+                  style={{ backgroundColor: shayari.overlayColor }}
+                ></div>
+
+                {/* कंटेंट */}
+                <div className="absolute inset-0 p-8 flex flex-col justify-between z-10">
+                  <div className="flex justify-between items-start">
+                    <span className="px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[10px] font-black tracking-widest uppercase">
+                      {shayari.category}
+                    </span>
+                    <button onClick={() => handleLike(shayari.id)} className={`p-2 rounded-full backdrop-blur-md transition-all ${shayari.liked ? 'bg-red-500 text-white' : 'bg-white/10 text-white hover:bg-white/20'}`}>
+                      <Heart size={20} className={shayari.liked ? "fill-current" : ""} />
+                    </button>
+                  </div>
+
+                  <div className="text-center">
+                    <Sparkles className="mx-auto mb-6 text-amber-400/60" size={32} />
+                    <p className={`text-xl md:text-2xl leading-relaxed text-white drop-shadow-2xl ${shayari.font}`}>
+                      "{shayari.text}"
+                    </p>
+                    <div className="mt-8 w-12 h-1 bg-gradient-to-r from-transparent via-white/40 to-transparent mx-auto"></div>
+                    <p className="mt-4 text-sm text-white/60 font-medium">— {shayari.author}</p>
+                  </div>
+
+                  <div className="flex justify-center gap-4">
+                    <button 
+                      onClick={() => handleCopy(shayari.text)}
+                      className="flex-1 py-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 transition-all flex items-center justify-center gap-2 group/btn"
+                    >
+                      <Copy size={18} className="group-hover/btn:scale-110 transition-transform" />
+                      <span className="text-xs font-bold uppercase tracking-tighter">Copy</span>
+                    </button>
+                    <button 
+                      onClick={() => showToast("Image Saved!")}
+                      className="p-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 transition-all flex items-center justify-center shadow-lg shadow-indigo-600/40"
+                    >
+                      <Download size={20} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Load More */}
+        {!loading && displayShayaris.length < allShayaris.length && (
+          <div className="mt-16 text-center">
+            <button 
+              onClick={() => setPage(p => p + 1)}
+              className="px-10 py-4 bg-white text-black rounded-full font-black text-sm uppercase tracking-widest hover:bg-indigo-500 hover:text-white transition-all shadow-xl active:scale-95"
+            >
+              और लोड करें
+            </button>
+          </div>
+        )}
+      </main>
+
+      {/* टोस्ट मैसेज */}
+      {toastMessage && (
+        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 bg-white text-black font-bold px-8 py-4 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center gap-3 z-[100] animate-in fade-in slide-in-from-bottom-5 duration-300">
+          <Sparkles size={20} className="text-indigo-600" />
+          {toastMessage}
+        </div>
+      )}
+
+      <style>{`
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&display=swap');
+        .font-serif { font-family: 'Playfair Display', serif; }
+      `}</style>
+    </div>
+  );
+};
+
+export default App;
